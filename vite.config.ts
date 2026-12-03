@@ -79,81 +79,38 @@ export default defineConfig({
         }),
         VitePWA({
             registerType: 'prompt',
-            includeAssets: ['/icons/favicon.ico', '/icons/app-icon.png'],
-            manifest: {
-                name: 'Fuel Tracker',
-                short_name: 'Fuel Tracker',
-                description: 'Track refuels, expenses, and costs for your cars.',
-                theme_color: '#01140F',
-                background_color: '#01140F',
-                display: 'standalone',
-                start_url: '/dashboard',
-                scope: '/',
-                icons: [
-                    {
-                        src: '/icons/app-icon-192x192.png',
-                        sizes: '192x192',
-                        type: 'image/png',
-                    },
-                    {
-                        src: '/icons/app-icon-512x512.png',
-                        sizes: '512x512',
-                        type: 'image/png',
-                    },
-                    {
-                        src: '/icons/app-icon-512x512.png',
-                        sizes: '512x512',
-                        type: 'image/png',
-                        purpose: 'any maskable',
-                    },
-                ],
-            },
+            // Laravel serves the build from /build/, but a worker only controls
+            // pages under its own folder, so it is written to public/ instead.
+            base: '/',
+            scope: '/',
+            outDir: 'public',
+            // The manifest is the static public/manifest.webmanifest.
+            manifest: false,
             workbox: {
+                inlineWorkboxRuntime: true,
+                globDirectory: 'public',
+                globPatterns: [
+                    'build/assets/**/*.{js,css,woff2}',
+                    'offline.html',
+                    'manifest.webmanifest',
+                    'icons/app-icon-192x192.png',
+                ],
+                dontCacheBustURLsMatching: /^build\/assets\//,
+                // Pages are rendered by the server, so there is no app shell.
+                navigateFallback: null,
                 runtimeCaching: [
                     {
-                        urlPattern: ({ request, url }) => request.headers.get('X-Inertia') === 'true' || url.searchParams.has('_inertia'),
-                        handler: 'NetworkFirst',
+                        urlPattern: ({ request }) => request.mode === 'navigate',
+                        handler: 'NetworkOnly',
                         options: {
-                            cacheName: 'inertia-pages',
-                            networkTimeoutSeconds: 2,
-                            expiration: {
-                                maxEntries: 10,
-                                maxAgeSeconds: 60 * 5,
-                            },
-                        },
-                    },
-                    {
-                        urlPattern: ({ request }) => request.destination === 'document',
-                        handler: 'NetworkFirst',
-                        options: {
-                            cacheName: 'pages',
-                            networkTimeoutSeconds: 2,
-                            expiration: {
-                                maxEntries: 10,
-                                maxAgeSeconds: 60 * 5,
-                            },
-                        },
-                    },
-                    {
-                        urlPattern: ({ request }) => ['script', 'style', 'font'].includes(request.destination),
-                        handler: 'StaleWhileRevalidate',
-                        options: {
-                            cacheName: 'assets',
-                            expiration: {
-                                maxEntries: 50,
-                                maxAgeSeconds: 60 * 60 * 24 * 7,
-                            },
-                        },
-                    },
-                    {
-                        urlPattern: ({ request }) => request.destination === 'image',
-                        handler: 'StaleWhileRevalidate',
-                        options: {
-                            cacheName: 'images',
-                            expiration: {
-                                maxEntries: 50,
-                                maxAgeSeconds: 60 * 60 * 24 * 30,
-                            },
+                            plugins: [
+                                {
+                                    handlerDidError: async () =>
+                                        (await caches.match('/offline.html', {
+                                            ignoreSearch: true,
+                                        })) ?? Response.error(),
+                                },
+                            ],
                         },
                     },
                 ],

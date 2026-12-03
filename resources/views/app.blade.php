@@ -7,7 +7,8 @@
         <link rel="icon" href="{{ asset('icons/favicon.ico') }}" />
         <link rel="icon" href="{{ asset('icons/app-icon.png') }}" sizes="1024x1024" />
 
-        <link rel="manifest" href="/build/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="{{ asset('icons/app-icon-192x192.png') }}" />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="theme-color" content="#01140F" />
 
         @fonts

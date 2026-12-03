@@ -3,6 +3,8 @@
 /node_modules
 /public/build
 /public/hot
+/public/sw.js
+/public/sw.js.map
 /public/storage
 /resources/js/actions
 /resources/js/routes
