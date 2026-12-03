@@ -15,4 +15,6 @@ export type NavItem = {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Inertia page to render before the server responds. Only for pages whose own props are all deferred. */
+    component?: string;
 };

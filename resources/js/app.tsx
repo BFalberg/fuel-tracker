@@ -65,10 +65,17 @@ void createInertiaApp({
                 const removeStartListener = router.on('start', () =>
                     setIsUnreachable(false),
                 );
+                // Inertia keeps prefetched pages after a save, so they would show stale data.
+                const removeBeforeListener = router.on('before', (event) => {
+                    if (event.detail.visit.method !== 'get') {
+                        router.flushAll();
+                    }
+                });
 
                 return () => {
                     removeNetworkErrorListener();
                     removeStartListener();
+                    removeBeforeListener();
                 };
             }, []);
 

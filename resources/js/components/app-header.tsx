@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/navigation-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import { instantNavLinkProps } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as carsIndex, create as createCar } from '@/routes/cars';
@@ -66,16 +67,19 @@ const mainNavItems: NavItem[] = [
         title: 'Cars',
         url: carsIndex.url(),
         icon: Car,
+        component: 'car/index',
     },
     {
         title: 'Gas Stations',
         url: gasStationsIndex.url(),
         icon: MapPin,
+        component: 'gas-station/index',
     },
     {
         title: 'Refuels',
         url: refuelsIndex.url(),
         icon: Fuel,
+        component: 'refuel/index',
     },
 ];
 
@@ -97,7 +101,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                 <div className="flex h-16 items-center border-b border-accent">
                     <Link
                         href={dashboard()}
-                        prefetch
+                        {...instantNavLinkProps}
                         className="flex items-center space-x-2 text-primary-foreground"
                     >
                         <AppLogo />
@@ -137,7 +141,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                 </div>
             )}
 
-            <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] [view-transition-name:app-bottom-nav]">
                 {/* Create Button */}
                 <Button
                     variant="default"
@@ -145,7 +149,11 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                     className="self-end rounded-full shadow-lg"
                     asChild
                 >
-                    <Link href={getCreateUrl(page.url)} aria-label="Create">
+                    <Link
+                        href={getCreateUrl(page.url)}
+                        aria-label="Create"
+                        {...instantNavLinkProps}
+                    >
                         <Plus className="size-6" />
                     </Link>
                 </Button>
@@ -159,6 +167,8 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                             <NavigationMenuItem key={index}>
                                 <Link
                                     href={item.url}
+                                    {...instantNavLinkProps}
+                                    component={item.component}
                                     className={cn(
                                         menuItemStyles,
                                         isNavItemActive(page.url, item.url) &&
