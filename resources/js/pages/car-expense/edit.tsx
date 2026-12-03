@@ -2,24 +2,11 @@ import { Head } from '@inertiajs/react';
 import ExpenseForm from '@/components/car-expense-form';
 import Heading from '@/components/heading';
 import AppLayout from '@/layouts/app-layout';
-
-interface Car {
-    id: number;
-    name: string;
-}
-
-interface Expense {
-    id: number;
-    expense_type: string;
-    amount: number | string;
-    description?: string | null;
-    vendor?: string | null;
-    invoice_date?: string | null;
-}
+import type { Car, CarExpense } from '@/types';
 
 interface EditProps {
     car: Car;
-    expense: Expense;
+    expense: CarExpense;
     expenseTypes: string[];
 }
 

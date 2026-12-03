@@ -9,7 +9,7 @@ import {
     destroy as destroyGasStation,
     index as gasStationsIndex,
 } from '@/routes/gas-stations';
-import { type BreadcrumbItem } from '@/types';
+import type { BreadcrumbItem, GasStationListItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -18,25 +18,16 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-interface GasStation {
-    id: number;
-    name: string;
-    address: string;
-    refuels_count: number;
-    can_manage: boolean;
-}
-
 interface Props {
-    gasStations?: GasStation[];
+    gasStations?: GasStationListItem[];
 }
 
 export default function GasStations({ gasStations }: Props) {
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [selectedStation, setSelectedStation] = useState<GasStation | null>(
-        null,
-    );
+    const [selectedStation, setSelectedStation] =
+        useState<GasStationListItem | null>(null);
 
-    const handleDelete = (station: GasStation) => {
+    const handleDelete = (station: GasStationListItem) => {
         setSelectedStation(station);
         setIsDeleteOpen(true);
     };
@@ -55,7 +46,7 @@ export default function GasStations({ gasStations }: Props) {
     };
 
     // Deleting a station never removes refuels - it only clears their station reference.
-    const deleteDescription = (station: GasStation) => {
+    const deleteDescription = (station: GasStationListItem) => {
         const count = station.refuels_count;
 
         if (count === 0) {
@@ -68,7 +59,7 @@ export default function GasStations({ gasStations }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gas Stations" />
-            <Heading level={1} title={breadcrumbs[0].title} />
+            <Heading level={1} title="Gas Stations" />
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl">
                 <Deferred
                     data="gasStations"

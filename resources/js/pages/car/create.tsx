@@ -5,18 +5,15 @@ import AppLayout from '@/layouts/app-layout';
 import { create as createCar } from '@/routes/cars';
 import { type BreadcrumbItem } from '@/types';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Create Car',
-        href: createCar.url(),
-    },
-];
+const title = 'Create Car';
+
+const breadcrumbs: BreadcrumbItem[] = [{ title, href: createCar.url() }];
 
 export default function CarCreate() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={breadcrumbs[0].title} />
-            <Heading level={1} title={breadcrumbs[0].title} />
+            <Head title={title} />
+            <Heading level={1} title={title} />
             <CarForm formType="create" />
         </AppLayout>
     );

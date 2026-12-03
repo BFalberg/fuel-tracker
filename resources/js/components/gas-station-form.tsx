@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,14 +10,7 @@ import {
     store as storeGasStation,
     update as updateGasStation,
 } from '@/routes/gas-stations';
-
-interface GasStation {
-    id?: number;
-    name: string;
-    address: string;
-    latitude?: string | null;
-    longitude?: string | null;
-}
+import type { GasStation } from '@/types';
 
 /** A fix less precise than this could place the station on the wrong street. */
 const maxAccuracyMeters = 100;
@@ -27,7 +20,11 @@ const toCoordinate = (value?: string | null) =>
 
 interface GasStationFormProps {
     formType: 'create' | 'edit';
-    gasStation?: GasStation;
+    /** Read once on mount; give the form a `key` to load another station. */
+    gasStation?: Pick<
+        GasStation,
+        'id' | 'name' | 'address' | 'latitude' | 'longitude'
+    >;
 }
 
 export default function GasStationForm({
@@ -41,19 +38,6 @@ export default function GasStationForm({
         latitude: toCoordinate(gasStation?.latitude),
         longitude: toCoordinate(gasStation?.longitude),
     });
-
-    useEffect(() => {
-        if (gasStation) {
-            setData({
-                name: gasStation.name,
-                address: gasStation.address,
-                latitude: toCoordinate(gasStation.latitude),
-                longitude: toCoordinate(gasStation.longitude),
-            });
-        } else {
-            reset();
-        }
-    }, [gasStation, reset, setData]);
 
     const hasPosition = data.latitude !== null && data.longitude !== null;
 
@@ -106,7 +90,7 @@ export default function GasStationForm({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (formType === 'edit' && gasStation?.id) {
+        if (formType === 'edit' && gasStation) {
             put(updateGasStation.url(gasStation.id), {
                 onSuccess: () => {
                     reset();
@@ -131,7 +115,6 @@ export default function GasStationForm({
                         type="text"
                         required
                         autoFocus
-                        tabIndex={1}
                         autoComplete="off"
                         value={data.name}
                         onChange={(e) => setData('name', e.target.value)}
@@ -145,7 +128,6 @@ export default function GasStationForm({
                         id="address"
                         type="text"
                         required
-                        tabIndex={2}
                         autoComplete="off"
                         value={data.address}
                         onChange={(e) => setData('address', e.target.value)}
@@ -203,7 +185,6 @@ export default function GasStationForm({
                         className="w-full"
                         type="submit"
                         disabled={processing}
-                        tabIndex={3}
                     >
                         {formType === 'edit'
                             ? 'Update Gas Station'

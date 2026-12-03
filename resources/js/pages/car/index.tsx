@@ -6,7 +6,7 @@ import Heading from '@/components/heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
 import { index as carsIndex, destroy as destroyCar } from '@/routes/cars';
-import { type BreadcrumbItem } from '@/types';
+import type { BreadcrumbItem, CarListItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -15,25 +15,15 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-interface Car {
-    id: number;
-    name: string;
-    registration_number: string;
-    is_electric?: boolean;
-    users?: { id: number; name: string }[];
-    pivot?: { role: 'owner' | 'co_driver' };
-    can_delete?: boolean;
-}
-
 interface Props {
-    cars?: Car[];
+    cars?: CarListItem[];
 }
 
 export default function Cars({ cars }: Props) {
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [selectedCar, setSelectedCar] = useState<Car | null>(null);
+    const [selectedCar, setSelectedCar] = useState<CarListItem | null>(null);
 
-    const handleDelete = (car: Car) => {
+    const handleDelete = (car: CarListItem) => {
         setSelectedCar(car);
         setIsDeleteOpen(true);
     };
@@ -48,7 +38,7 @@ export default function Cars({ cars }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Cars" />
-            <Heading level={1} title={breadcrumbs[0].title} />
+            <Heading level={1} title="Cars" />
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl">
                 <Deferred
                     data="cars"

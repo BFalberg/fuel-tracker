@@ -6,16 +6,10 @@ import {
     edit as editGasStation,
     index as gasStationsIndex,
 } from '@/routes/gas-stations';
-import { type BreadcrumbItem } from '@/types';
+import type { BreadcrumbItem, GasStation } from '@/types';
 
 interface Props {
-    gasStation: {
-        id: number;
-        name: string;
-        address: string;
-        latitude: string | null;
-        longitude: string | null;
-    };
+    gasStation: GasStation;
 }
 
 export default function GasStationEdit({ gasStation }: Props) {
@@ -28,7 +22,11 @@ export default function GasStationEdit({ gasStation }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Gas Station" />
             <Heading level={1} title="Edit Gas Station" />
-            <GasStationForm formType="edit" gasStation={gasStation} />
+            <GasStationForm
+                key={gasStation.id}
+                formType="edit"
+                gasStation={gasStation}
+            />
         </AppLayout>
     );
 }

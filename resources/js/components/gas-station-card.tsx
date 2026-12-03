@@ -2,14 +2,10 @@ import { MapPin, Pencil, Trash2 } from 'lucide-react';
 import ActionSheet from '@/components/action-sheet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { edit as editGasStation } from '@/routes/gas-stations';
+import type { GasStationListItem } from '@/types';
 
 interface GasStationCardProps {
-    gasStation: {
-        id: number;
-        name: string;
-        address: string;
-        can_manage: boolean;
-    };
+    gasStation: GasStationListItem;
     onDelete?: () => void;
 }
 

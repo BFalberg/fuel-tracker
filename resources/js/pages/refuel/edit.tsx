@@ -1,27 +1,20 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import RefuelForm, {
-    type MileageBounds,
-    type RefueledAtBounds,
-} from '@/components/refuel-form';
+import RefuelForm from '@/components/refuel-form';
 import AppLayout from '@/layouts/app-layout';
 import { edit as editRefuel, index as refuelsIndex } from '@/routes/refuels';
-
-interface Refuel {
-    id: number;
-    car_id: number;
-    gas_station_id?: number | null;
-    liters_refueled: number;
-    total_price: number;
-    mileage: number;
-    refueled_at: string;
-    type?: 'fossil' | 'charge';
-}
+import type {
+    MileageBounds,
+    Refuel,
+    RefueledAtBounds,
+    RefuelFormCar,
+    RefuelFormStation,
+} from '@/types';
 
 interface RefuelEditProps {
     refuel: Refuel;
-    cars: Array<{ id: number; name: string; is_electric?: boolean }>;
-    gasStations: Array<{ id: number; name: string }>;
+    cars: RefuelFormCar[];
+    gasStations: RefuelFormStation[];
     mileageBounds: MileageBounds;
     refueledAtBounds: RefueledAtBounds;
 }

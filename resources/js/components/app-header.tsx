@@ -51,7 +51,7 @@ const getCreateUrl = (currentUrl: string) => {
  * dropped first — `/dashboard?car=2` is still the dashboard.
  */
 const isNavItemActive = (currentUrl: string, itemUrl: string) => {
-    const path = currentUrl.split('?')[0];
+    const [path = ''] = currentUrl.split('?');
 
     return path === itemUrl || path.startsWith(`${itemUrl}/`);
 };

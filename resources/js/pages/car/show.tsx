@@ -7,33 +7,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
 import { show as showCar } from '@/routes/cars';
-import { type BreadcrumbItem } from '@/types';
-
-type CarType = {
-    id: number;
-    name: string;
-    registration_number: string;
-    users?: { name?: string }[];
-    purchase_price?: number | null;
-    sale_price?: number | null;
-    start_milage?: number | null;
-    is_electric?: boolean;
-};
-
-type ExpenseType = {
-    id: number;
-    expense_type: string;
-    amount: number;
-    description: string;
-    vendor: string;
-    invoice_date: string;
-};
+import type { BreadcrumbItem, CarExpense, CarWithOwners } from '@/types';
 
 interface ShowProps {
-    car: CarType;
-    expenses?: ExpenseType[];
+    car: CarWithOwners;
+    expenses?: CarExpense[];
     costs?: CarCostsData;
 }
+
+const formatCurrency = (amount: string | null) =>
+    amount !== null
+        ? new Intl.NumberFormat('da-DK', {
+              style: 'currency',
+              currency: 'DKK',
+          }).format(Number(amount))
+        : '-';
 
 export default function Show({ car, expenses, costs }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
@@ -45,7 +33,7 @@ export default function Show({ car, expenses, costs }: ShowProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={car.name} />
-            <Heading level={1} title={breadcrumbs[0].title} />
+            <Heading level={1} title={car.name} />
 
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
                 <Card>
@@ -72,7 +60,7 @@ export default function Show({ car, expenses, costs }: ShowProps) {
                                 </div>
                                 <div className="flex items-center gap-2 font-medium">
                                     <User className="size-4" />
-                                    {car.users?.[0]?.name ?? '-'}
+                                    {car.users[0]?.name ?? '-'}
                                 </div>
                             </div>
                             <div>
@@ -80,12 +68,7 @@ export default function Show({ car, expenses, costs }: ShowProps) {
                                     Purchase Price
                                 </div>
                                 <div className="font-medium">
-                                    {car.purchase_price != null
-                                        ? new Intl.NumberFormat('da-DK', {
-                                              style: 'currency',
-                                              currency: 'DKK',
-                                          }).format(car.purchase_price)
-                                        : '-'}
+                                    {formatCurrency(car.purchase_price)}
                                 </div>
                             </div>
                             <div>
@@ -93,12 +76,7 @@ export default function Show({ car, expenses, costs }: ShowProps) {
                                     Sale Price
                                 </div>
                                 <div className="font-medium">
-                                    {car.sale_price != null
-                                        ? new Intl.NumberFormat('da-DK', {
-                                              style: 'currency',
-                                              currency: 'DKK',
-                                          }).format(car.sale_price)
-                                        : '-'}
+                                    {formatCurrency(car.sale_price)}
                                 </div>
                             </div>
                             <div>
@@ -153,10 +131,7 @@ export default function Show({ car, expenses, costs }: ShowProps) {
                     }
                 >
                     {costs && (
-                        <CarCosts
-                            costs={costs}
-                            isElectric={car.is_electric ?? false}
-                        />
+                        <CarCosts costs={costs} isElectric={car.is_electric} />
                     )}
                     <CarExpensesList expenses={expenses ?? []} carId={car.id} />
                 </Deferred>

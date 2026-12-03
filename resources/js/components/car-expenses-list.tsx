@@ -10,18 +10,10 @@ import {
     destroy as destroyExpense,
     edit as editExpense,
 } from '@/routes/cars/expenses';
-
-type Expense = {
-    id: number;
-    expense_type: string;
-    amount: number;
-    vendor?: string;
-    description?: string;
-    invoice_date: string;
-};
+import type { CarExpense } from '@/types';
 
 type CarExpensesListProps = {
-    expenses: Expense[];
+    expenses: CarExpense[];
     carId: number;
 };
 
@@ -30,11 +22,11 @@ export default function CarExpensesList({
     carId,
 }: CarExpensesListProps) {
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [selectedExpense, setSelectedExpense] = useState<Expense | null>(
+    const [selectedExpense, setSelectedExpense] = useState<CarExpense | null>(
         null,
     );
 
-    const handleDelete = (expense: Expense) => {
+    const handleDelete = (expense: CarExpense) => {
         setSelectedExpense(expense);
         setIsDeleteOpen(true);
     };
@@ -78,7 +70,7 @@ export default function CarExpensesList({
                         </div>
                     ) : (
                         <ul className="flex flex-col divide-border">
-                            {expenses.map((expense: Expense) => (
+                            {expenses.map((expense) => (
                                 <li
                                     key={expense.id}
                                     className="relative mt-4 flex flex-col gap-1 border-t pt-4"
@@ -122,7 +114,9 @@ export default function CarExpensesList({
                                                         style: 'currency',
                                                         currency: 'DKK',
                                                     },
-                                                ).format(expense.amount)}
+                                                ).format(
+                                                    Number(expense.amount),
+                                                )}
                                             </span>
                                             {expense.vendor && (
                                                 <span className="text-muted-foreground">

@@ -4,26 +4,18 @@ import ActionSheet from '@/components/action-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { edit as editCar, show as showCar } from '@/routes/cars';
+import type { CarListItem } from '@/types';
 
 interface CarCardProps {
-    car: {
-        id: number;
-        name: string;
-        registration_number: string;
-        is_electric?: boolean;
-        is_archived?: boolean;
-        users?: { id: number; name: string }[];
-        pivot?: { role: 'owner' | 'co_driver' };
-        can_delete?: boolean;
-    };
-    onDelete?: (car: CarCardProps['car']) => void;
+    car: CarListItem;
+    onDelete?: (car: CarListItem) => void;
 }
 
 export default function CarCard({ car, onDelete }: CarCardProps) {
-    const isOwner = car.pivot?.role === 'owner';
-    const ownerName = car.users?.[0]?.name ?? '-';
+    const isOwner = car.pivot.role === 'owner';
+    const ownerName = car.users[0]?.name ?? '-';
     // Cars with recorded refuels or expenses are kept permanently; the server enforces this too.
-    const canDelete = car.can_delete ?? false;
+    const canDelete = car.can_delete;
 
     return (
         <Card>
