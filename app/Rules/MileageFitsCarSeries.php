@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Actions\GetMileageBounds;
+use App\Actions\GetRefuelNeighbours;
 use App\Models\Car;
 use App\Models\Refuel;
 use Closure;
@@ -13,9 +13,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 final readonly class MileageFitsCarSeries implements ValidationRule
 {
     private function __construct(
-        private int $carId,
+        private Car $car,
         private ?Refuel $refuel,
-        private GetMileageBounds $getMileageBounds,
+        private GetRefuelNeighbours $getRefuelNeighbours,
     ) {}
 
     /**
@@ -23,7 +23,7 @@ final readonly class MileageFitsCarSeries implements ValidationRule
      */
     public static function whenCreating(Car $car): self
     {
-        return new self($car->id, null, resolve(GetMileageBounds::class));
+        return new self($car, null, resolve(GetRefuelNeighbours::class));
     }
 
     /**
@@ -34,7 +34,7 @@ final readonly class MileageFitsCarSeries implements ValidationRule
      */
     public static function whenUpdating(Refuel $refuel): self
     {
-        return new self($refuel->car_id, $refuel, resolve(GetMileageBounds::class));
+        return new self($refuel->car, $refuel, resolve(GetRefuelNeighbours::class));
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -52,15 +52,13 @@ final readonly class MileageFitsCarSeries implements ValidationRule
 
     private function validateNewReading(int $value, Closure $fail): void
     {
-        $highest = Refuel::query()->where('car_id', $this->carId)->max('mileage');
-
-        if (! is_numeric($highest)) {
+        if (! $this->fitsStartMileage($value, $fail)) {
             return;
         }
 
-        $highest = (int) $highest;
+        $highest = $this->getRefuelNeighbours->handle($this->car)['previous']?->mileage;
 
-        if ($value <= $highest) {
+        if ($highest !== null && $value <= $highest) {
             $fail("The mileage must be greater than the last refuel's mileage ({$highest}).");
         }
     }
@@ -82,16 +80,36 @@ final readonly class MileageFitsCarSeries implements ValidationRule
             return;
         }
 
-        ['min' => $previous, 'max' => $next] = $this->getMileageBounds->handle($refuel);
+        if (! $this->fitsStartMileage($value, $fail)) {
+            return;
+        }
 
-        if ($previous !== null && $value <= $previous) {
-            $fail("The mileage must be greater than the previous refuel's mileage ({$previous}).");
+        ['previous' => $previous, 'next' => $next] = $this->getRefuelNeighbours->handle($this->car, $refuel);
+
+        if ($previous !== null && $value <= $previous->mileage) {
+            $fail("The mileage must be greater than the previous refuel's mileage ({$previous->mileage}).");
 
             return;
         }
 
-        if ($next !== null && $value >= $next) {
-            $fail("The mileage must be lower than the next refuel's mileage ({$next}).");
+        if ($next !== null && $value >= $next->mileage) {
+            $fail("The mileage must be lower than the next refuel's mileage ({$next->mileage}).");
         }
+    }
+
+    /**
+     * No reading can be below the odometer the car was tracked from.
+     */
+    private function fitsStartMileage(int $value, Closure $fail): bool
+    {
+        $startMileage = $this->car->start_milage;
+
+        if ($startMileage !== null && $value < $startMileage) {
+            $fail("The mileage must not be lower than the car's starting mileage ({$startMileage}).");
+
+            return false;
+        }
+
+        return true;
     }
 }

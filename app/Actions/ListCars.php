@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Enums\CarUserRole;
 use App\Models\Car;
 use App\Models\CarUser;
 use App\Models\User;
@@ -13,13 +14,13 @@ use Illuminate\Support\Collection;
 final readonly class ListCars
 {
     /**
-     * @return Collection<int, array{id: int, name: string, registration_number: string, is_electric: bool, is_archived: bool, users: Collection<int, array{id: int, name: string}>, pivot: array{role: 'owner'|'co_driver'}, can_delete: bool}>
+     * @return Collection<int, array{id: int, name: string, registration_number: string, is_electric: bool, is_archived: bool, users: Collection<int, array{id: int, name: string}>, pivot: array{role: CarUserRole}, can_delete: bool}>
      */
     public function handle(User $user): Collection
     {
         return $user->cars()
             ->withCount(['refuels', 'carExpenses'])
-            ->with(['users' => fn (BelongsToMany $q): BelongsToMany => $q->wherePivot('role', 'owner')->select('users.id', 'users.name')])
+            ->with(['users' => fn (BelongsToMany $q): BelongsToMany => $q->wherePivot('role', CarUserRole::Owner)->select('users.id', 'users.name')])
             ->orderByRaw('cars.archived_at IS NULL DESC')
             ->latest('cars.created_at')
             ->get(['cars.id', 'cars.name', 'cars.registration_number', 'cars.is_electric', 'cars.archived_at'])

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\RefuelType;
 use App\Models\Car;
 use App\Models\GasStation;
 use App\Models\Refuel;
@@ -25,7 +26,7 @@ function seedRefuel(Car $car, GasStation $station, int $mileage, array $attribut
         'total_price' => 200,
         'mileage' => $mileage,
         'refueled_at' => now(),
-        'type' => 'fossil',
+        'type' => RefuelType::Fossil,
         ...$attributes,
     ]);
 }
@@ -131,7 +132,7 @@ it('renders the create refuel page', function (): void {
             ->has('gasStations', 1));
 });
 
-it('stores the refuel type from the car type', function (bool $isElectric, string $type): void {
+it('stores the refuel type from the car type', function (bool $isElectric, RefuelType $type): void {
     $user = User::factory()->create();
     $car = Car::factory()->ownedBy($user)->create(['is_electric' => $isElectric]);
 
@@ -149,8 +150,8 @@ it('stores the refuel type from the car type', function (bool $isElectric, strin
 
     expect(Refuel::query()->sole()->type)->toBe($type);
 })->with([
-    'electric' => [true, 'charge'],
-    'fossil' => [false, 'fossil'],
+    'electric' => [true, RefuelType::Charge],
+    'fossil' => [false, RefuelType::Fossil],
 ]);
 
 it('creates a new gas station during refuel creation', function (): void {
@@ -210,16 +211,75 @@ it('does not let a stranger add a refuel', function (): void {
     expect(Refuel::query()->count())->toBe(0);
 });
 
-it('returns 404 for a refuel on an unknown car', function (): void {
+it('rejects a refuel on an unknown or missing car as invalid', function (?int $carId): void {
     $this->actingAs(User::factory()->create())
         ->post(route('refuels.store'), [
-            'car_id' => 99999,
+            'car_id' => $carId,
             'liters_refueled' => 40,
             'total_price' => 0,
             'mileage' => 1000,
             'refueled_at' => now()->toIso8601String(),
         ])
-        ->assertNotFound();
+        ->assertSessionHasErrors('car_id');
+
+    expect(Refuel::query()->count())->toBe(0);
+})->with([
+    'unknown car' => 99999,
+    'missing car' => null,
+]);
+
+it('answers a missing car with 422 on a JSON request', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('refuels.store'), [
+            'liters_refueled' => 40,
+            'total_price' => 0,
+            'mileage' => 1000,
+            'refueled_at' => now()->toIso8601String(),
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('car_id');
+});
+
+it('does not let a refuel be added to an archived car', function (): void {
+    $user = User::factory()->create();
+    $car = Car::factory()->ownedBy($user)->archived()->create();
+
+    $this->actingAs($user)
+        ->post(route('refuels.store'), [
+            'car_id' => $car->id,
+            'liters_refueled' => 40,
+            'total_price' => 0,
+            'mileage' => 1000,
+            'refueled_at' => now()->toIso8601String(),
+        ])
+        ->assertSessionHasErrors(['car_id' => 'Refuels cannot be added to an archived car.']);
+
+    expect(Refuel::query()->count())->toBe(0);
+});
+
+it("rejects a mileage below the car's starting mileage", function (): void {
+    $user = User::factory()->create();
+    $car = Car::factory()->ownedBy($user)->create(['start_milage' => 5000]);
+
+    $this->actingAs($user)
+        ->post(route('refuels.store'), [
+            'car_id' => $car->id,
+            'liters_refueled' => 40,
+            'total_price' => 0,
+            'mileage' => 4999,
+            'refueled_at' => now()->toIso8601String(),
+        ])
+        ->assertSessionHasErrors(['mileage' => "The mileage must not be lower than the car's starting mileage (5000)."]);
+});
+
+it("does not let an edited mileage drop below the car's starting mileage", function (): void {
+    [$user, $car, , $oldest] = seedRefuelSeries();
+    $car->update(['start_milage' => 900]);
+
+    putRefuel($user, $oldest, ['mileage' => 800])
+        ->assertSessionHasErrors(['mileage' => "The mileage must not be lower than the car's starting mileage (900)."]);
+
+    putRefuel($user, $oldest, ['mileage' => 900])->assertSessionHasNoErrors();
 });
 
 it('requires the mileage to exceed the highest existing mileage', function (): void {

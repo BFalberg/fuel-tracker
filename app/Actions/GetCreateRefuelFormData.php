@@ -9,24 +9,18 @@ use App\Models\GasStation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-final readonly class GetRefuelFormData
+final readonly class GetCreateRefuelFormData
 {
     /**
      * A new refuel is logged on a car that is still driven, so archived cars
      * are left out and the most recently refuelled car comes first, ready to
-     * be preselected. Each car carries its last odometer reading.
+     * be preselected. Each car carries its last odometer reading. Stations
+     * come most recently used first, with their position for preselection.
      *
      * @return array{cars: Collection<int, Car>, gasStations: Collection<int, GasStation>}
      */
-    public function handle(User $user, bool $isCreating): array
+    public function handle(User $user): array
     {
-        if (! $isCreating) {
-            return [
-                'cars' => $user->cars()->select(['cars.id', 'cars.name', 'cars.is_electric'])->get(),
-                'gasStations' => GasStation::query()->select(['id', 'name'])->get(),
-            ];
-        }
-
         return [
             'cars' => $user->cars()->active()
                 ->select(['cars.id', 'cars.name', 'cars.is_electric'])

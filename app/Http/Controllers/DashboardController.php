@@ -41,7 +41,7 @@ final readonly class DashboardController
             'selectedCarId' => $selectedCar->id,
             'selectedFrom' => $chartStart->format('Y-m'),
             'selectedTo' => $chartEnd->format('Y-m'),
-            'stats' => Inertia::defer($action->handle($selectedCar, $chartStart, $chartEnd)),
+            'stats' => Inertia::defer(fn (): array => $action->handle($selectedCar, $chartStart, $chartEnd)),
         ]);
     }
 }

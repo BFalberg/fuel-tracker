@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\CarUserRole;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -15,7 +16,7 @@ use LogicException;
  * @property-read int $id
  * @property-read int $car_id
  * @property-read int $user_id
- * @property-read 'owner'|'co_driver' $role
+ * @property-read CarUserRole $role
  * @property-read CarbonInterface $created_at
  * @property-read CarbonInterface $updated_at
  */
@@ -38,5 +39,15 @@ final class CarUser extends Pivot
         throw_unless($membership instanceof self, LogicException::class, 'The model was not loaded through the car_user relation.');
 
         return $membership;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function casts(): array
+    {
+        return [
+            'role' => CarUserRole::class,
+        ];
     }
 }

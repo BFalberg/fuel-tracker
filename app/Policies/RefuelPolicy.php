@@ -28,8 +28,9 @@ final class RefuelPolicy
     }
 
     /**
-     * Creation is authorized against the target car in RefuelController::store,
-     * because the car is only known from the request payload.
+     * Creation is authorized against the target car in
+     * CreateRefuelRequest::authorize, because the car is only known from the
+     * request payload.
      */
     public function create(User $user): bool
     {

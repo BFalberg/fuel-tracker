@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Actions\GetRefueledAtBounds;
+use App\Actions\GetRefuelNeighbours;
 use App\Models\Car;
 use App\Models\Refuel;
 use Carbon\CarbonImmutable;
@@ -15,9 +15,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 final readonly class RefueledAtFitsCarSeries implements ValidationRule
 {
     private function __construct(
-        private int $carId,
+        private Car $car,
         private ?Refuel $refuel,
-        private GetRefueledAtBounds $getRefueledAtBounds,
+        private GetRefuelNeighbours $getRefuelNeighbours,
     ) {}
 
     /**
@@ -26,7 +26,7 @@ final readonly class RefueledAtFitsCarSeries implements ValidationRule
      */
     public static function whenCreating(Car $car): self
     {
-        return new self($car->id, null, resolve(GetRefueledAtBounds::class));
+        return new self($car, null, resolve(GetRefuelNeighbours::class));
     }
 
     /**
@@ -35,7 +35,7 @@ final readonly class RefueledAtFitsCarSeries implements ValidationRule
      */
     public static function whenUpdating(Refuel $refuel): self
     {
-        return new self($refuel->car_id, $refuel, resolve(GetRefueledAtBounds::class));
+        return new self($refuel->car, $refuel, resolve(GetRefuelNeighbours::class));
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -57,10 +57,7 @@ final readonly class RefueledAtFitsCarSeries implements ValidationRule
 
     private function validateNewDate(CarbonImmutable $date, Closure $fail): void
     {
-        $latest = Refuel::query()->where('car_id', $this->carId)
-            ->orderByDesc('mileage')
-            ->first(['refueled_at'])
-            ?->refueled_at;
+        $latest = $this->getRefuelNeighbours->handle($this->car)['previous']?->refueled_at;
 
         if ($latest !== null && $date->lt($latest)) {
             $fail("The refuel date must not be before the last refuel's date ({$this->format($latest)}).");
@@ -77,7 +74,9 @@ final readonly class RefueledAtFitsCarSeries implements ValidationRule
             return;
         }
 
-        ['min' => $previous, 'max' => $next] = $this->getRefueledAtBounds->handle($refuel);
+        ['previous' => $previousRefuel, 'next' => $nextRefuel] = $this->getRefuelNeighbours->handle($this->car, $refuel);
+        $previous = $previousRefuel?->refueled_at;
+        $next = $nextRefuel?->refueled_at;
 
         if ($previous !== null && $date->lt($previous)) {
             $fail("The refuel date must not be before the previous refuel's date ({$this->format($previous)}).");

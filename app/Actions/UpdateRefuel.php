@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\GasStation;
 use App\Models\Refuel;
+use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateRefuel
 {
@@ -17,21 +18,24 @@ final readonly class UpdateRefuel
      */
     public function handle(Refuel $refuel, array $attributes): Refuel
     {
-        if (! empty($attributes['new_gas_station_name'])) {
-            $station = GasStation::query()->create([
-                'name' => $attributes['new_gas_station_name'],
-                'address' => $attributes['new_gas_station_address'] ?? 'Unknown',
-            ]);
+        $newStationName = $attributes['new_gas_station_name'] ?? null;
+        $newStationAddress = $attributes['new_gas_station_address'] ?? null;
 
-            $attributes['gas_station_id'] = $station->id;
-        }
-
-        $attributes['type'] = $refuel->car->is_electric ? 'charge' : 'fossil';
+        $attributes['type'] = $refuel->car->refuelType();
 
         unset($attributes['new_gas_station_name'], $attributes['new_gas_station_address']);
 
-        $refuel->update($attributes);
+        return DB::transaction(function () use ($refuel, $attributes, $newStationName, $newStationAddress): Refuel {
+            if (! empty($newStationName)) {
+                $attributes['gas_station_id'] = GasStation::query()->create([
+                    'name' => $newStationName,
+                    'address' => $newStationAddress ?? 'Unknown',
+                ])->id;
+            }
 
-        return $refuel;
+            $refuel->update($attributes);
+
+            return $refuel;
+        });
     }
 }

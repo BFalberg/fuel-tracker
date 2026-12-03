@@ -38,13 +38,8 @@ final class GasStation extends Model
     public function casts(): array
     {
         return [
-            'id' => 'integer',
-            'name' => 'string',
-            'address' => 'string',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
         ];
     }
 }

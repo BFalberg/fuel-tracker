@@ -3,20 +3,17 @@
 declare(strict_types=1);
 
 use App\Actions\ShowCar;
+use App\Enums\CarUserRole;
 use App\Models\Car;
-use App\Models\CarExpense;
-use App\Models\Refuel;
 use App\Models\User;
 
-it('returns the car with lazy expenses and costs', function (): void {
-    $car = Car::factory()->ownedBy(User::factory()->create())->create(['start_milage' => 100]);
-    $older = CarExpense::factory()->forCar($car)->create(['invoice_date' => '2026-01-01']);
-    $newer = CarExpense::factory()->forCar($car)->create(['invoice_date' => '2026-03-01']);
-    Refuel::factory()->forCar($car)->create();
+it('returns the car with only its owners loaded', function (): void {
+    $owner = User::factory()->create();
+    $car = Car::factory()->ownedBy($owner)->create();
+    $car->users()->attach(User::factory()->create()->id, ['role' => CarUserRole::CoDriver]);
 
-    $data = resolve(ShowCar::class)->handle($car);
+    $shown = resolve(ShowCar::class)->handle($car);
 
-    expect($data['car']->relationLoaded('users'))->toBeTrue()
-        ->and($data['expenses']()->pluck('id')->all())->toBe([$newer->id, $older->id])
-        ->and($data['costs']())->toHaveKey('perKilometer');
+    expect($shown->relationLoaded('users'))->toBeTrue()
+        ->and($shown->users->pluck('id')->all())->toBe([$owner->id]);
 });

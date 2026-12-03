@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\CarUserRole;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -48,7 +49,7 @@ final class User extends Authenticatable
      */
     public function ownedCars(): BelongsToMany
     {
-        return $this->belongsToMany(Car::class)->using(CarUser::class)->withPivot('role')->withTimestamps()->wherePivot('role', 'owner');
+        return $this->belongsToMany(Car::class)->using(CarUser::class)->withPivot('role')->withTimestamps()->wherePivot('role', CarUserRole::Owner);
     }
 
     /**
@@ -57,14 +58,8 @@ final class User extends Authenticatable
     public function casts(): array
     {
         return [
-            'id' => 'integer',
-            'name' => 'string',
-            'email' => 'string',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'remember_token' => 'string',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
         ];
     }
 }

@@ -33,7 +33,7 @@ final readonly class CreateRefuel
         $newStationName = $attributes['new_gas_station_name'] ?? null;
         $newStationAddress = $attributes['new_gas_station_address'] ?? null;
 
-        $attributes['type'] = $car->is_electric ? 'charge' : 'fossil';
+        $attributes['type'] = $car->refuelType();
 
         unset($attributes['new_gas_station_name'], $attributes['new_gas_station_address'], $attributes['latitude'], $attributes['longitude']);
 

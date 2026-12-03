@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Car;
+use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateCar
 {
     /**
      * Archiving keeps the original archive date when the car is saved again.
+     * A change between electric and fossil retypes every refuel of the car,
+     * so a refuel's type always matches the car it belongs to.
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -20,8 +23,14 @@ final readonly class UpdateCar
             unset($attributes['is_archived']);
         }
 
-        $car->update($attributes);
+        return DB::transaction(function () use ($car, $attributes): Car {
+            $car->update($attributes);
 
-        return $car;
+            if ($car->wasChanged('is_electric')) {
+                $car->refuels()->update(['type' => $car->refuelType()]);
+            }
+
+            return $car;
+        });
     }
 }
