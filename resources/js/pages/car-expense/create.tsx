@@ -2,11 +2,7 @@ import { Head } from '@inertiajs/react';
 import ExpenseForm from '@/components/car-expense-form';
 import Heading from '@/components/heading';
 import AppLayout from '@/layouts/app-layout';
-
-interface Car {
-    id: number;
-    name: string;
-}
+import type { Car } from '@/types';
 
 interface CreateProps {
     car: Car;

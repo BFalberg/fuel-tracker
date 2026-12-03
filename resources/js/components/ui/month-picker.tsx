@@ -15,7 +15,7 @@ interface MonthPickerProps {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function parseYM(ym: string): [number, number] {
-    const [y, m] = ym.split('-').map(Number);
+    const [y = 0, m = 1] = ym.split('-').map(Number);
     return [y, m];
 }
 
@@ -92,6 +92,7 @@ export function MonthPicker({ value, onChange, max, min, label = 'Select month' 
                             const selected = selectedYear === selYear && month === selMonth;
                             return (
                                 <button
+                                    type="button"
                                     key={month}
                                     disabled={disabled}
                                     onClick={() => {

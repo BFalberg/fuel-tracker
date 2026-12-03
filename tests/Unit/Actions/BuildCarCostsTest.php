@@ -47,3 +47,12 @@ it('reports zero distance for a car without refuels', function (): void {
     expect($costs['kilometers'])->toBe(0)
         ->and($costs['perKilometer']['total'])->toBe(0.0);
 });
+
+it('uses the expenses it is given instead of loading them again', function (): void {
+    $car = Car::factory()->create(['purchase_price' => null]);
+    CarExpense::factory()->forCar($car)->create(['expense_type' => ExpenseType::Insurance, 'amount' => 500]);
+
+    $costs = resolve(BuildCarCosts::class)->handle($car, $car->carExpenses()->get());
+
+    expect($costs['otherExpenses'])->toBe(500.0);
+});

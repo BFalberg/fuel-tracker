@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\BuildCarCosts;
 use App\Actions\CreateCar;
 use App\Actions\DeleteCar;
+use App\Actions\ListCarExpenses;
 use App\Actions\ListCars;
+use App\Actions\ListCarUsers;
 use App\Actions\ShowCar;
 use App\Actions\UpdateCar;
 use App\Http\Requests\CreateCarRequest;
 use App\Http\Requests\UpdateCarRequest;
 use App\Models\Car;
-use App\Models\CarUser;
+use App\Models\CarExpense;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -41,29 +45,31 @@ final readonly class CarController
         return to_route('cars.index')->with('success', 'Car created successfully');
     }
 
-    public function show(Car $car, ShowCar $action): Response
+    public function show(Car $car, ShowCar $showCar, ListCarExpenses $listCarExpenses, BuildCarCosts $buildCarCosts): Response
     {
-        $data = $action->handle($car);
+        /**
+         * Both deferred props are resolved in the same request, so the costs
+         * reuse the expenses the list already loaded.
+         *
+         * @var EloquentCollection<int, CarExpense>|null $expenses
+         */
+        $expenses = null;
+        $resolveExpenses = function () use (&$expenses, $listCarExpenses, $car): EloquentCollection {
+            return $expenses ??= $listCarExpenses->handle($car);
+        };
 
         return Inertia::render('car/show', [
-            'car' => $data['car'],
-            'expenses' => Inertia::defer($data['expenses']),
-            'costs' => Inertia::defer($data['costs']),
+            'car' => $showCar->handle($car),
+            'expenses' => Inertia::defer(fn (): EloquentCollection => $resolveExpenses()),
+            'costs' => Inertia::defer(fn (): array => $buildCarCosts->handle($car, $resolveExpenses())),
         ]);
     }
 
-    public function edit(#[CurrentUser] User $user, Car $car): Response
+    public function edit(#[CurrentUser] User $user, Car $car, ListCarUsers $listCarUsers): Response
     {
-        $carUsers = $car->users()->get(['users.id', 'users.name', 'users.email'])->map(fn (User $carUser): array => [
-            'id' => $carUser->id,
-            'name' => $carUser->name,
-            'email' => $carUser->email,
-            'role' => CarUser::of($carUser)->role,
-        ]);
-
         return Inertia::render('car/edit', [
             'car' => $car,
-            'carUsers' => $carUsers,
+            'carUsers' => $listCarUsers->handle($car),
             'isOwner' => $user->can('manageUsers', $car),
         ]);
     }
@@ -77,16 +83,6 @@ final readonly class CarController
 
     public function destroy(Car $car, DeleteCar $action): RedirectResponse
     {
-        /**
-         * A car's refuel and expense history is not disposable. Deleting is only
-         * offered for cars that never got used; anything else must be kept.
-         */
-        if ($car->hasHistory()) {
-            return back()->withErrors([
-                'car' => 'This car has refuels or expenses recorded and cannot be deleted.',
-            ]);
-        }
-
         $action->handle($car);
 
         return back()->with('success', 'Car deleted successfully');

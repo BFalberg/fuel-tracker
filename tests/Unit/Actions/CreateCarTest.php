@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\CreateCar;
+use App\Enums\CarUserRole;
 use App\Models\CarUser;
 use App\Models\User;
 
@@ -19,5 +20,5 @@ it('may create a car owned by the user', function (): void {
 
     expect($car->name)->toBe('Family car')
         ->and($owner->is($user))->toBeTrue()
-        ->and(CarUser::of($owner)->role)->toBe('owner');
+        ->and(CarUser::of($owner)->role)->toBe(CarUserRole::Owner);
 });

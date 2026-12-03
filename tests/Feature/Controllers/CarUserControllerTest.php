@@ -58,6 +58,17 @@ it('lets the owner remove a co-driver', function (): void {
     expect($car->users()->where('users.id', $coDriver->id)->exists())->toBeFalse();
 });
 
+it('does not report success when the user is not on the car', function (): void {
+    $owner = User::factory()->create();
+    $stranger = User::factory()->create();
+    $car = Car::factory()->ownedBy($owner)->create();
+
+    $this->actingAs($owner)
+        ->delete(route('cars.users.destroy', [$car, $stranger]))
+        ->assertSessionHasErrors(['user' => 'That user is not a member of this car.'])
+        ->assertSessionMissing('success');
+});
+
 it('does not let the owner remove themselves', function (): void {
     $owner = User::factory()->create();
     $car = Car::factory()->ownedBy($owner)->create();

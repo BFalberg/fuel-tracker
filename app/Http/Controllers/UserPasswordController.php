@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -41,7 +42,9 @@ final readonly class UserPasswordController
             'email' => [__(is_string($status) ? $status : Password::INVALID_TOKEN)],
         ]));
 
-        return to_route('login')->with('status', __('passwords.reset'));
+        Inertia::flash('success', __('passwords.reset'));
+
+        return to_route('login');
     }
 
     public function edit(): Response
@@ -52,6 +55,10 @@ final readonly class UserPasswordController
     public function update(UpdateUserPasswordRequest $request, #[CurrentUser] User $user, UpdateUserPassword $action): RedirectResponse
     {
         $action->handle($user, $request->string('password')->value());
+
+        // Sign this device in again with the new password and remember token,
+        // so only the other devices are logged out (via auth.session).
+        Auth::login($user, $request->hasCookie(Auth::guard('web')->getRecallerName()));
 
         return back();
     }

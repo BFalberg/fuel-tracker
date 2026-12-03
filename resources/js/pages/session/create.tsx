@@ -1,6 +1,6 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import type { FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -18,11 +18,11 @@ interface LoginForm {
 }
 
 interface LoginProps {
-    status?: string;
     canResetPassword: boolean;
 }
 
-export default function Login({ status, canResetPassword }: LoginProps) {
+export default function Login({ canResetPassword }: LoginProps) {
+    const status = usePage().flash.success;
     const { data, setData, post, processing, errors, reset } =
         useForm<LoginForm>({
             email: '',
@@ -53,7 +53,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             type="email"
                             required
                             autoFocus
-                            tabIndex={1}
                             autoComplete="email"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
@@ -69,7 +68,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 <TextLink
                                     href={requestPasswordReset()}
                                     className="ml-auto text-sm"
-                                    tabIndex={5}
                                 >
                                     Forgot password?
                                 </TextLink>
@@ -79,7 +77,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             id="password"
                             type="password"
                             required
-                            tabIndex={2}
                             autoComplete="current-password"
                             value={data.password}
                             onChange={(e) =>
@@ -91,14 +88,20 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            checked={data.remember}
+                            onCheckedChange={(checked) =>
+                                setData('remember', checked === true)
+                            }
+                        />
                         <Label htmlFor="remember">Remember me</Label>
                     </div>
 
                     <Button
                         type="submit"
                         className="mt-4 w-full"
-                        tabIndex={4}
                         disabled={processing}
                     >
                         {processing && (

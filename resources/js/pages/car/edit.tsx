@@ -1,7 +1,8 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { Trash2, UserPlus, Users } from 'lucide-react';
 import CarForm from '@/components/car-form';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,24 +13,7 @@ import {
     destroy as destroyCarUser,
     store as storeCarUser,
 } from '@/routes/cars/users';
-
-interface Car {
-    id: number;
-    name: string;
-    registration_number: string;
-    start_milage?: number;
-    purchase_price?: number;
-    sale_price?: number;
-    is_electric?: boolean;
-    archived_at?: string | null;
-}
-
-interface CarUser {
-    id: number;
-    name: string;
-    email: string;
-    role: 'owner' | 'co_driver';
-}
+import type { Car, CarUser } from '@/types';
 
 interface CarEditProps {
     car: Car;
@@ -38,36 +22,30 @@ interface CarEditProps {
 }
 
 function AddCoDriverForm({ carId }: { carId: number }) {
-    const { data, setData, post, processing, errors, reset } = useForm({
-        email: '',
-    });
-
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        post(storeCarUser.url(carId), {
-            onSuccess: () => reset(),
-        });
-    }
-
     return (
-        <form onSubmit={handleSubmit} className="flex gap-2">
-            <div className="flex-1">
-                <Input
-                    type="email"
-                    placeholder="Email address"
-                    value={data.email}
-                    onChange={(e) => setData('email', e.target.value)}
-                    required
-                />
-                {errors.email && (
-                    <p className="mt-1 text-xs text-red-500">{errors.email}</p>
-                )}
-            </div>
-            <Button type="submit" disabled={processing}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Add
-            </Button>
-        </form>
+        <Form
+            {...storeCarUser.form(carId)}
+            resetOnSuccess
+            className="flex gap-2"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <div className="flex-1">
+                        <Input
+                            type="email"
+                            name="email"
+                            placeholder="Email address"
+                            required
+                        />
+                        <InputError message={errors.email} className="mt-1" />
+                    </div>
+                    <Button type="submit" disabled={processing}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Add
+                    </Button>
+                </>
+            )}
+        </Form>
     );
 }
 

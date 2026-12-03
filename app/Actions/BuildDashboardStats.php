@@ -8,7 +8,6 @@ use App\Models\Car;
 use App\Models\CarExpense;
 use App\Models\Refuel;
 use Carbon\CarbonImmutable;
-use Closure;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,7 +20,7 @@ use Illuminate\Support\Collection;
  *     stats: array{
  *         currentMonth: array{amount: float, kilometers: int, litersThisMonth: float},
  *         averages: array{monthlyAmount: float, monthlyKilometers: float, monthlyLiters: float},
- *         totals: array{amount: float, kilometers: float, pricePerKilometer: float|int, pricePerUnit: float|null},
+ *         totals: array{amount: float, kilometers: int, pricePerKilometer: float, pricePerUnit: float|null},
  *         efficiency: Efficiency,
  *         monthlyTrends: list<MonthlyTrend>,
  *     },
@@ -31,58 +30,62 @@ use Illuminate\Support\Collection;
  */
 final readonly class BuildDashboardStats
 {
+    public function __construct(private CalculateKilometersDriven $calculateKilometersDriven) {}
+
     /**
-     * @return Closure(): DashboardStats
+     * Monthly figures come from the segments between refuels. The totals cover
+     * the whole distance driven since tracking began, the same distance the
+     * car's cost page divides by, so both pages show the same price per km.
+     *
+     * @return DashboardStats
      */
-    public function handle(Car $car, CarbonImmutable $chartStart, CarbonImmutable $chartEnd): Closure
+    public function handle(Car $car, CarbonImmutable $chartStart, CarbonImmutable $chartEnd): array
     {
-        return function () use ($car, $chartStart, $chartEnd): array {
-            $refuels = Refuel::query()->where('car_id', $car->id)
-                ->orderBy('mileage')
-                ->get(['mileage', 'liters_refueled', 'total_price', 'refueled_at']);
+        $refuels = Refuel::query()->where('car_id', $car->id)
+            ->orderBy('mileage')
+            ->get(['mileage', 'liters_refueled', 'total_price', 'refueled_at']);
 
-            $segments = $this->segments($refuels);
-            $costs = $this->costs($car, $refuels);
+        $segments = $this->segments($refuels);
+        $costs = $this->costs($car, $refuels);
 
-            $segmentsByMonth = $segments->groupBy('month');
-            $costsByMonth = $costs->whereNotNull('month')->groupBy('month');
+        $segmentsByMonth = $segments->groupBy('month');
+        $costsByMonth = $costs->whereNotNull('month')->groupBy('month');
 
-            $currentMonth = CarbonImmutable::now()->format('Y-m');
-            $currentMonthSegments = $segmentsByMonth->get($currentMonth) ?? collect();
+        $currentMonth = CarbonImmutable::now()->format('Y-m');
+        $currentMonthSegments = $segmentsByMonth->get($currentMonth) ?? collect();
 
-            $totalAmount = $this->sumAmount($costs);
-            $totalDistance = $this->sumDistance($segments);
-            $totalEnergy = $refuels->reduce(fn (float $total, Refuel $refuel): float => $total + (float) $refuel->liters_refueled, 0.0);
+        $totalAmount = $this->sumAmount($costs);
+        $totalDistance = $this->calculateKilometersDriven->handle($car, $refuels->map(fn (Refuel $refuel): int => $refuel->mileage)->values()->all());
+        $totalEnergy = $refuels->reduce(fn (float $total, Refuel $refuel): float => $total + (float) $refuel->liters_refueled, 0.0);
 
-            return [
-                'id' => $car->id,
-                'name' => $car->name,
-                'isElectric' => $car->is_electric,
-                'stats' => [
-                    'currentMonth' => [
-                        'amount' => round($this->sumAmount($costsByMonth->get($currentMonth) ?? collect()), 2),
-                        'kilometers' => $this->sumDistance($currentMonthSegments),
-                        'litersThisMonth' => round($this->sumEnergy($currentMonthSegments), 2),
-                    ],
-                    'averages' => [
-                        'monthlyAmount' => round($costsByMonth->map($this->sumAmount(...))->avg() ?? 0, 2),
-                        'monthlyKilometers' => round($segmentsByMonth->map($this->sumDistance(...))->avg() ?? 0, 2),
-                        'monthlyLiters' => round($segmentsByMonth->map($this->sumEnergy(...))->avg() ?? 0, 2),
-                    ],
-                    'totals' => [
-                        'amount' => round($totalAmount, 2),
-                        'kilometers' => round($totalDistance, 2),
-                        'pricePerKilometer' => $totalDistance > 0 ? round($totalAmount / $totalDistance, 2) : 0,
-                        'pricePerUnit' => $totalEnergy > 0 ? round($totalAmount / $totalEnergy, 2) : null,
-                    ],
-                    'efficiency' => [
-                        'currentMonth' => $this->efficiency($currentMonthSegments),
-                        'allTime' => $this->efficiency($segments),
-                    ],
-                    'monthlyTrends' => $this->monthlyTrends($segmentsByMonth, $costsByMonth, $chartStart, $chartEnd),
+        return [
+            'id' => $car->id,
+            'name' => $car->name,
+            'isElectric' => $car->is_electric,
+            'stats' => [
+                'currentMonth' => [
+                    'amount' => round($this->sumAmount($costsByMonth->get($currentMonth) ?? collect()), 2),
+                    'kilometers' => $this->sumDistance($currentMonthSegments),
+                    'litersThisMonth' => round($this->sumEnergy($currentMonthSegments), 2),
                 ],
-            ];
-        };
+                'averages' => [
+                    'monthlyAmount' => round($costsByMonth->map($this->sumAmount(...))->avg() ?? 0, 2),
+                    'monthlyKilometers' => round($segmentsByMonth->map($this->sumDistance(...))->avg() ?? 0, 2),
+                    'monthlyLiters' => round($segmentsByMonth->map($this->sumEnergy(...))->avg() ?? 0, 2),
+                ],
+                'totals' => [
+                    'amount' => round($totalAmount, 2),
+                    'kilometers' => $totalDistance,
+                    'pricePerKilometer' => $totalDistance > 0 ? round($totalAmount / $totalDistance, 2) : 0.0,
+                    'pricePerUnit' => $totalEnergy > 0 ? round($totalAmount / $totalEnergy, 2) : null,
+                ],
+                'efficiency' => [
+                    'currentMonth' => $this->efficiency($currentMonthSegments),
+                    'allTime' => $this->efficiency($segments),
+                ],
+                'monthlyTrends' => $this->monthlyTrends($segmentsByMonth, $costsByMonth, $chartStart, $chartEnd),
+            ],
+        ];
     }
 
     /**

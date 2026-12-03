@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
- * Renders the `success` flash message that controllers set on redirect.
+ * Renders the `success` flash data that controllers set with Inertia::flash().
  */
 export default function FlashMessage() {
-    const { flash } = usePage().props;
-    const success = flash?.success;
+    const success = usePage().flash.success;
     const [shownSuccess, setShownSuccess] = useState(success);
     const [visible, setVisible] = useState(Boolean(success));
 

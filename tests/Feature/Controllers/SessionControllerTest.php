@@ -15,6 +15,15 @@ it('renders the login page', function (): void {
             ->where('canResetPassword', true));
 });
 
+it('shows the flashed success message on the login page', function (): void {
+    $this->withSession(['inertia.flash_data' => ['success' => 'Your password has been reset.']])
+        ->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('session/create')
+            ->hasFlash('success', 'Your password has been reset.'));
+});
+
 it('may log in with valid credentials', function (): void {
     $user = User::factory()->create();
 

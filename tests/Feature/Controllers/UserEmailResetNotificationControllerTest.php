@@ -22,7 +22,7 @@ it('sends a reset link to an existing user', function (): void {
     $this->fromRoute('password.request')
         ->post(route('password.email'), ['email' => $user->email])
         ->assertRedirectToRoute('password.request')
-        ->assertSessionHas('status', 'A reset link will be sent if the account exists.');
+        ->assertInertiaFlash('success', 'A reset link will be sent if the account exists.');
 
     Notification::assertSentTo($user, ResetPassword::class);
 });
@@ -31,7 +31,7 @@ it('gives the same answer for an unknown email', function (): void {
     Notification::fake();
 
     $this->post(route('password.email'), ['email' => 'nobody@example.com'])
-        ->assertSessionHas('status', 'A reset link will be sent if the account exists.');
+        ->assertInertiaFlash('success', 'A reset link will be sent if the account exists.');
 
     Notification::assertNothingSent();
 });

@@ -1,10 +1,6 @@
-import { useCallback } from 'react';
-
+/** Clears the pointer lock a closing mobile menu can leave on the body. */
 export function useMobileNavigation() {
-    const cleanup = useCallback(() => {
-        // Remove pointer-events style from body...
+    return () => {
         document.body.style.removeProperty('pointer-events');
-    }, []);
-
-    return cleanup;
+    };
 }

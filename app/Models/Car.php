@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ExpenseType;
+use App\Enums\RefuelType;
 use Carbon\CarbonInterface;
 use Database\Factories\CarFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -72,6 +73,14 @@ final class Car extends Model
     }
 
     /**
+     * The type every refuel of this car gets: a charge for an electric car.
+     */
+    public function refuelType(): RefuelType
+    {
+        return RefuelType::forElectric($this->is_electric);
+    }
+
+    /**
      * Whether this car has any recorded history. A car with history can never
      * be deleted — the database enforces this too, via restrictOnDelete.
      */
@@ -86,16 +95,11 @@ final class Car extends Model
     public function casts(): array
     {
         return [
-            'id' => 'integer',
-            'name' => 'string',
-            'registration_number' => 'string',
             'is_electric' => 'boolean',
             'start_milage' => 'integer',
             'purchase_price' => 'decimal:2',
             'sale_price' => 'decimal:2',
             'archived_at' => 'datetime',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
         ];
     }
 

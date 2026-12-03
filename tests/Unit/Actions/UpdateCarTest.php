@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Actions\UpdateCar;
+use App\Enums\RefuelType;
 use App\Models\Car;
+use App\Models\Refuel;
 
 it('may update a car', function (): void {
     $car = Car::factory()->create(['name' => 'Old', 'sale_price' => 100]);
@@ -35,3 +37,17 @@ it('restores an archived car', function (): void {
 
     expect($car->refresh()->isArchived())->toBeFalse();
 });
+
+it('retypes the refuels of a car that changes between electric and fossil', function (bool $isElectric, RefuelType $type): void {
+    $car = Car::factory()->create(['is_electric' => ! $isElectric]);
+    $refuels = Refuel::factory()->forCar($car)->count(2)->sequence(['mileage' => 1000], ['mileage' => 2000])->create();
+    $otherRefuel = Refuel::factory()->forCar(Car::factory()->create(['is_electric' => ! $isElectric]))->create();
+
+    resolve(UpdateCar::class)->handle($car, ['is_electric' => $isElectric]);
+
+    expect($refuels->map(fn (Refuel $refuel): RefuelType => $refuel->refresh()->type)->unique()->all())->toBe([$type])
+        ->and($otherRefuel->refresh()->type)->toBe(RefuelType::forElectric(! $isElectric));
+})->with([
+    'to electric' => [true, RefuelType::Charge],
+    'to fossil' => [false, RefuelType::Fossil],
+]);

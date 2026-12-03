@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\BuildCarCosts;
 use App\Actions\BuildDashboardStats;
 use App\Models\Car;
 use App\Models\CarExpense;
@@ -25,7 +26,7 @@ test('ev dashboard uses subscription expenses for monthly cost', function (): vo
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 50, 'total_price' => 0, 'mileage' => 1000]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 50, 'total_price' => 0, 'mileage' => 1500]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['currentMonth']['amount'])->toBe(299.0)
         ->and($stats['stats']['totals']['amount'])->toBe(299.0)
@@ -41,7 +42,7 @@ test('gas car dashboard is unaffected by ev logic', function (): void {
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 40, 'total_price' => 600, 'mileage' => 1000]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 40, 'total_price' => 550, 'mileage' => 1400]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['currentMonth']['amount'])->toBe(1150.0);
 });
@@ -62,7 +63,7 @@ test('ev price per kilometer uses subscription cost divided by total distance', 
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 0, 'total_price' => 0, 'mileage' => 0]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'liters_refueled' => 0, 'total_price' => 0, 'mileage' => 2000]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['totals']['pricePerKilometer'])->toBe(0.5);
 });
@@ -77,7 +78,7 @@ test('gas car efficiency stats are calculated correctly', function (): void {
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 100, 'liters_refueled' => 20, 'total_price' => 300]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 200, 'liters_refueled' => 20, 'total_price' => 300]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['isElectric'])->toBeFalse()
         ->and($stats['stats']['efficiency']['currentMonth'])->toBe(20.0)
@@ -94,7 +95,7 @@ test('ev car efficiency stats are calculated correctly', function (): void {
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 0, 'liters_refueled' => 50, 'total_price' => 0]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 500, 'liters_refueled' => 50, 'total_price' => 0]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['isElectric'])->toBeTrue()
         ->and($stats['stats']['efficiency']['currentMonth'])->toBe(10.0)
@@ -105,7 +106,7 @@ test('efficiency stats are null when no refuels exist', function (): void {
     $user = User::factory()->create();
     $car = Car::factory()->ownedBy($user)->create();
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['efficiency']['currentMonth'])->toBeNull()
         ->and($stats['stats']['efficiency']['allTime'])->toBeNull();
@@ -120,7 +121,7 @@ test('currentMonth efficiency is null when no refuels exist in current month', f
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 200, 'liters_refueled' => 20, 'total_price' => 300]);
 
     $this->travelTo(CarbonImmutable::parse('2026-07-06'));
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['efficiency']['currentMonth'])->toBeNull()
         ->and($stats['stats']['efficiency']['allTime'])->toBe(20.0);
@@ -135,7 +136,7 @@ test('liters this month sum the segments closed this month', function (): void {
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 100, 'liters_refueled' => 20, 'total_price' => 300]);
     Refuel::query()->create(['car_id' => $car->id, 'refueled_at' => now(), 'mileage' => 200, 'liters_refueled' => 35, 'total_price' => 300]);
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     expect($stats['stats']['currentMonth']['litersThisMonth'])->toBe(35.0);
 });
@@ -153,7 +154,7 @@ test('monthly trends reflect the selected period', function (): void {
     $periodStart = CarbonImmutable::parse('2026-02-01');
     $periodEnd = CarbonImmutable::parse('2026-07-31');
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, $periodStart, $periodEnd)();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, $periodStart, $periodEnd);
 
     $trends = $stats['stats']['monthlyTrends'];
 
@@ -172,7 +173,7 @@ test('monthly trends efficiency is null when data is insufficient', function ():
 
     $this->travelTo(CarbonImmutable::parse('2026-07-06'));
 
-    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth())();
+    $stats = resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::now()->startOfMonth(), CarbonImmutable::now()->endOfMonth());
 
     $july = collect($stats['stats']['monthlyTrends'])->firstWhere('month', '2026-07');
 
@@ -200,7 +201,7 @@ function julyStats(Car $car): array
 {
     test()->travelTo(CarbonImmutable::parse('2026-07-28'));
 
-    return resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-07-31'))();
+    return resolve(BuildDashboardStats::class)->handle($car, CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-07-31'));
 }
 
 /**
@@ -235,7 +236,7 @@ test('kilometres driven between months are not lost', function (): void {
 
     expect(trendFor($stats, '2026-06')['distance'])->toBe(300)
         ->and(trendFor($stats, '2026-07')['distance'])->toBe(500)
-        ->and($stats['stats']['totals']['kilometers'])->toBe(800.0)
+        ->and($stats['stats']['totals']['kilometers'])->toBe(800)
         ->and($stats['stats']['averages']['monthlyKilometers'])->toBe(400.0);
 });
 
@@ -305,4 +306,18 @@ test('the refuel date, not the creation date, decides the month', function (): v
         ->and(trendFor($stats, '2026-06')['cost'])->toBe(200.0)
         ->and(trendFor($stats, '2026-07')['distance'])->toBe(0)
         ->and($stats['stats']['currentMonth']['amount'])->toBe(0.0);
+});
+
+test('the totals count the distance from the starting mileage, like the car cost page', function (): void {
+    $car = Car::factory()->create(['is_electric' => false, 'start_milage' => 500]);
+    dashboardRefuel($car, 1000, '2026-07-01', price: 300);
+    dashboardRefuel($car, 1500, '2026-07-20', price: 200);
+
+    $stats = julyStats($car);
+    $costs = resolve(BuildCarCosts::class)->handle($car);
+
+    expect($stats['stats']['totals']['kilometers'])->toBe(1000)
+        ->and($stats['stats']['totals']['pricePerKilometer'])->toBe(0.5)
+        ->and($stats['stats']['totals']['pricePerKilometer'])->toBe($costs['perKilometer']['energy'])
+        ->and($stats['stats']['currentMonth']['kilometers'])->toBe(500);
 });

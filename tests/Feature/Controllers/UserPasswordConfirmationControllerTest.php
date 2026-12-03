@@ -27,3 +27,17 @@ it('may not confirm an invalid password', function (): void {
         ->assertSessionHasErrors(['password' => __('auth.password')])
         ->assertSessionMissing('auth.password_confirmed_at');
 });
+
+it('throttles password confirmation attempts', function (): void {
+    $user = User::factory()->create();
+
+    foreach (range(1, 6) as $attempt) {
+        $this->actingAs($user)
+            ->post(route('password.confirm.store'), ['password' => 'wrong-password'])
+            ->assertSessionHasErrors('password');
+    }
+
+    $this->actingAs($user)
+        ->post(route('password.confirm.store'), ['password' => 'wrong-password'])
+        ->assertTooManyRequests();
+});

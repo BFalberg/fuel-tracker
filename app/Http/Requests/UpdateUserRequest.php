@@ -30,6 +30,13 @@ final class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($user->id),
             ],
+
+            'current_password' => [
+                Rule::excludeIf($this->input('email') === $user->email),
+                'required',
+                'string',
+                'current_password',
+            ],
         ];
     }
 }

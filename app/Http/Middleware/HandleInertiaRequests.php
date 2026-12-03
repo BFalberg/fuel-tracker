@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 final class HandleInertiaRequests extends Middleware
 {
@@ -21,13 +24,18 @@ final class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
+     * Hand a message flashed with `->with('success', ...)` to Inertia's flash
+     * data, so it reaches the page like one flashed with `Inertia::flash()`.
      */
-    public function version(Request $request): ?string
+    public function handle(Request $request, Closure $next): Response
     {
-        return parent::version($request);
+        $success = $request->session()->get('success');
+
+        if (is_string($success)) {
+            Inertia::flash('success', $success);
+        }
+
+        return parent::handle($request, $next);
     }
 
     /**
@@ -39,17 +47,16 @@ final class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $quote = Inspiring::quotes()->random();
-
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => $this->splitQuote(is_string($quote) ? $quote : ''),
+            'quote' => function (): array {
+                $quote = Inspiring::quotes()->random();
+
+                return $this->splitQuote(is_string($quote) ? $quote : '');
+            },
             'auth' => [
                 'user' => $request->user(),
-            ],
-            'flash' => [
-                'success' => $request->session()->get('success'),
             ],
         ];
     }

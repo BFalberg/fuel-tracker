@@ -42,15 +42,10 @@ final class CarExpense extends Model
     public function casts(): array
     {
         return [
-            'id' => 'integer',
             'car_id' => 'integer',
             'expense_type' => ExpenseType::class,
             'amount' => 'decimal:2',
-            'description' => 'string',
-            'vendor' => 'string',
             'invoice_date' => 'date:Y-m-d',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
         ];
     }
 }

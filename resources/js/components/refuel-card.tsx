@@ -10,7 +10,7 @@ import {
 import ActionSheet from '@/components/action-sheet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { edit as editRefuel } from '@/routes/refuels';
-import { type Refuel } from '@/types';
+import type { Refuel } from '@/types';
 
 interface RefuelCardProps {
     refuel: Refuel;
@@ -41,9 +41,7 @@ export default function RefuelCard({ refuel, onDelete }: RefuelCardProps) {
         });
     };
 
-    const isElectric = refuel.type
-        ? refuel.type === 'charge'
-        : (refuel.car?.is_electric ?? false);
+    const isElectric = refuel.type === 'charge';
     const liters = Number(refuel.liters_refueled);
     const totalPrice = Number(refuel.total_price);
     // Guard against a zero-litre record producing Infinity or NaN.

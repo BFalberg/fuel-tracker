@@ -15,7 +15,7 @@ import {
     destroy as destroyRefuel,
     index as refuelsIndex,
 } from '@/routes/refuels';
-import { type BreadcrumbItem, type Refuel } from '@/types';
+import type { BreadcrumbItem, Car, Refuel } from '@/types';
 
 interface Props {
     refuels?: {
@@ -25,7 +25,7 @@ interface Props {
         per_page: number;
         total: number;
     };
-    cars?: Array<{ id: number; name: string; is_electric?: boolean }>;
+    cars?: Pick<Car, 'id' | 'name' | 'is_electric'>[];
     selectedCarId?: string | null;
 }
 
@@ -93,7 +93,7 @@ export default function Refuels({ refuels, cars, selectedCarId }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Refuels" />
-            <Heading level={1} title={breadcrumbs[0].title} />
+            <Heading level={1} title="Refuels" />
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl">
                 <Deferred
                     data={['refuels', 'cars']}

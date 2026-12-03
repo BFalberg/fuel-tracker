@@ -21,17 +21,20 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final readonly class BuildCarCosts
 {
+    public function __construct(private CalculateKilometersDriven $calculateKilometersDriven) {}
+
     /**
      * Energy is what the car's driving costs: every refuel or charge, plus the
      * expenses that buy energy, such as an EV's charging subscription.
      * Ownership is the purchase price less what the car sold for.
      *
+     * @param  Collection<int, CarExpense>|null  $expenses  the car's expenses when already loaded
      * @return CarCosts
      */
-    public function handle(Car $car): array
+    public function handle(Car $car, ?Collection $expenses = null): array
     {
         $refuels = $car->refuels()->get(['mileage', 'total_price']);
-        $expenses = $car->carExpenses()->get(['expense_type', 'amount']);
+        $expenses ??= $car->carExpenses()->get(['expense_type', 'amount']);
 
         $energyExpenseTypes = $car->energyExpenseTypes();
         $buysEnergy = fn (CarExpense $expense): bool => in_array($expense->expense_type, $energyExpenseTypes, true);
@@ -42,8 +45,7 @@ final readonly class BuildCarCosts
         $ownership = (float) $car->purchase_price - (float) $car->sale_price;
         $total = $energy + $other + $ownership;
 
-        $mileages = $refuels->map(fn (Refuel $refuel): int => $refuel->mileage)->all();
-        $kilometers = $mileages === [] ? 0 : max($mileages) - ($car->start_milage ?? min($mileages));
+        $kilometers = $this->calculateKilometersDriven->handle($car, $refuels->map(fn (Refuel $refuel): int => $refuel->mileage)->values()->all());
 
         return [
             'energy' => round($energy, 2),

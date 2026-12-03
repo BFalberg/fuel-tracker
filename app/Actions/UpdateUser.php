@@ -8,16 +8,12 @@ use App\Models\User;
 
 final readonly class UpdateUser
 {
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public function handle(User $user, array $attributes): void
+    public function handle(User $user, string $name, string $email): void
     {
-        $emailChanged = isset($attributes['email']) && $user->email !== $attributes['email'];
-
         $user->update([
-            ...$attributes,
-            ...($emailChanged ? ['email_verified_at' => null] : []),
+            'name' => $name,
+            'email' => $email,
+            ...($user->email !== $email ? ['email_verified_at' => null] : []),
         ]);
     }
 }

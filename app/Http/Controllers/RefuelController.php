@@ -6,9 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateRefuel;
 use App\Actions\DeleteRefuel;
-use App\Actions\GetMileageBounds;
-use App\Actions\GetRefueledAtBounds;
-use App\Actions\GetRefuelFormData;
+use App\Actions\GetCreateRefuelFormData;
+use App\Actions\GetEditRefuelFormData;
 use App\Actions\GetRefuelIndexData;
 use App\Actions\ListRefuels;
 use App\Actions\UpdateRefuel;
@@ -43,14 +42,9 @@ final readonly class RefuelController
         ]);
     }
 
-    public function create(#[CurrentUser] User $user, GetRefuelFormData $action): Response
+    public function create(#[CurrentUser] User $user, GetCreateRefuelFormData $action): Response
     {
-        $formData = $action->handle($user, true);
-
-        return Inertia::render('refuel/create', [
-            'cars' => $formData['cars'],
-            'gasStations' => $formData['gasStations'],
-        ]);
+        return Inertia::render('refuel/create', $action->handle($user));
     }
 
     public function store(CreateRefuelRequest $request, CreateRefuel $action): RedirectResponse
@@ -60,16 +54,11 @@ final readonly class RefuelController
         return to_route('refuels.index')->with('success', 'Refuel created successfully');
     }
 
-    public function edit(#[CurrentUser] User $user, Refuel $refuel, GetRefuelFormData $getRefuelFormData, GetMileageBounds $getMileageBounds, GetRefueledAtBounds $getRefueledAtBounds): Response
+    public function edit(#[CurrentUser] User $user, Refuel $refuel, GetEditRefuelFormData $action): Response
     {
-        $formData = $getRefuelFormData->handle($user, false);
-
         return Inertia::render('refuel/edit', [
             'refuel' => $refuel->load(['car', 'gasStation']),
-            'cars' => $formData['cars'],
-            'gasStations' => $formData['gasStations'],
-            'mileageBounds' => $getMileageBounds->handle($refuel),
-            'refueledAtBounds' => $getRefueledAtBounds->handle($refuel),
+            ...$action->handle($user, $refuel),
         ]);
     }
 

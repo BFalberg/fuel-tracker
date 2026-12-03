@@ -1,6 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
+
+const isAppearance = (value: string | null): value is Appearance =>
+    value === 'light' || value === 'dark' || value === 'system';
+
+const storedAppearance = (): Appearance => {
+    const value = localStorage.getItem('appearance');
+
+    return isAppearance(value) ? value : 'system';
+};
 
 const prefersDark = () =>
     window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -12,40 +21,26 @@ const applyTheme = (appearance: Appearance) => {
     document.documentElement.classList.toggle('dark', isDark);
 };
 
-const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance;
-    applyTheme(currentAppearance || 'system');
-};
-
+/**
+ * Applies the saved appearance and follows the system theme for the life of
+ * the app. The listener is never removed: it lives as long as the page does.
+ */
 export function initializeTheme() {
-    const savedAppearance =
-        (localStorage.getItem('appearance') as Appearance) || 'system';
+    applyTheme(storedAppearance());
 
-    applyTheme(savedAppearance);
-
-    // Add the event listener for system theme changes...
-    mediaQuery.addEventListener('change', handleSystemThemeChange);
+    window
+        .matchMedia('(prefers-color-scheme: dark)')
+        .addEventListener('change', () => applyTheme(storedAppearance()));
 }
 
 export function useAppearance() {
-    const [appearance, setAppearance] = useState<Appearance>(
-        () =>
-            (localStorage.getItem('appearance') as Appearance | null) ||
-            'system',
-    );
+    const [appearance, setAppearance] = useState<Appearance>(storedAppearance);
 
     const updateAppearance = (mode: Appearance) => {
         setAppearance(mode);
         localStorage.setItem('appearance', mode);
         applyTheme(mode);
     };
-
-    useEffect(() => {
-        return () =>
-            mediaQuery.removeEventListener('change', handleSystemThemeChange);
-    }, []);
 
     return { appearance, updateAppearance };
 }

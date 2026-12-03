@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\RefuelType;
 use App\Models\Car;
 use App\Models\GasStation;
 use App\Models\Refuel;
@@ -26,7 +27,7 @@ final class RefuelFactory extends Factory
             'total_price' => fake()->randomFloat(2, 200, 900),
             'mileage' => fake()->numberBetween(1000, 250000),
             'refueled_at' => now(),
-            'type' => 'fossil',
+            'type' => RefuelType::Fossil,
         ];
     }
 
@@ -34,7 +35,7 @@ final class RefuelFactory extends Factory
     {
         return $this->state([
             'car_id' => $car->id,
-            'type' => $car->is_electric ? 'charge' : 'fossil',
+            'type' => $car->refuelType(),
         ]);
     }
 

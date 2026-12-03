@@ -16,14 +16,7 @@ final readonly class CarUserController
 {
     public function store(CreateCarUserRequest $request, Car $car, CreateCarUser $action): RedirectResponse
     {
-        $user = User::query()->where('email', $request->string('email')->value())->first();
-
-        /** One message for both cases, so this cannot be used to probe which emails are registered. */
-        if (! $user || $car->users()->where('users.id', $user->id)->exists()) {
-            return back()->withErrors(['email' => 'That email address could not be added as a co-driver.']);
-        }
-
-        $action->handle($car, $user);
+        $action->handle($car, $request->string('email')->value());
 
         return back()->with('success', 'Co-driver added successfully.');
     }

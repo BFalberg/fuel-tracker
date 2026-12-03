@@ -53,6 +53,15 @@ jobs:
       - name: Install Node Dependencies
         run: npm ci
 
+      # Both audits report known advisories today, so they warn without failing the job.
+      - name: Audit PHP Dependencies
+        continue-on-error: true
+        run: composer audit --no-interaction
+
+      - name: Audit Node Dependencies
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
       - name: Copy Environment File
         run: cp .env.example .env
 
