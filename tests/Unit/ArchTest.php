@@ -28,8 +28,13 @@ arch()->preset()->security()->ignoring([
 
 arch('controllers')
     ->expect('App\Http\Controllers')
+    ->toBeFinal()
+    ->toBeReadonly()
     ->not->toBeUsed();
 
 arch('actions')
     ->expect('App\Actions')
-    ->toHaveMethod('handle');
+    ->toHaveMethod('handle')
+    ->toBeFinal()
+    ->toBeReadonly()
+    ->not->toHaveSuffix('Action');

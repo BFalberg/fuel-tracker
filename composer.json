@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "benjaminfalberg/fuel-tracker",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Track refuels, charging and car costs.",
     "keywords": [
         "laravel",
         "framework"
@@ -66,8 +66,7 @@
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php artisan clear",
-            "@update:requirements"
+            "@php artisan clear"
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
@@ -120,10 +119,10 @@
         "test:lint": "Check mode only: Pint, Rector, then the frontend formatter and linter.",
         "test:types": "Static analysis: PHPStan (Larastan, level max), then the TypeScript type check.",
         "test:type-coverage": "Pest type coverage. Fails below 100%.",
-        "test:unit": "Clear the config cache, then run the Pest suite in parallel with code coverage. Fails below exactly 100%. Needs a coverage driver (pcov or Xdebug).",
+        "test:unit": "Clear the config cache, then run the Pest suite in parallel with code coverage. Fails below 99.5% line coverage. Needs a coverage driver: install pcov or Xdebug locally (the script sets XDEBUG_MODE=coverage).",
         "test": "Everything CI runs: test:lint, test:types, test:type-coverage, test:unit.",
         "setup": "Install the dependencies, create .env, migrate and build the frontend.",
-        "update:requirements": "Bump the Composer and npm version constraints to the installed versions."
+        "update:requirements": "Bump the Composer and npm version constraints to the installed versions. Run it by hand; composer update no longer runs it."
     },
     "extra": {
         "laravel": {
