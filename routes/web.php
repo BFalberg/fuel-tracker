@@ -20,7 +20,7 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('welcome'))->name('home');
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'auth.session'])->group(function (): void {
     // Dashboard...
     Route::get('dashboard', [DashboardController::class, 'show'])->name('dashboard');
 
@@ -68,7 +68,9 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('settings/profile', [UserProfileController::class, 'update'])->name('user-profile.update');
 
     // User...
-    Route::delete('user', [UserController::class, 'destroy'])->name('user.destroy');
+    Route::delete('user', [UserController::class, 'destroy'])
+        ->middleware('throttle:6,1')
+        ->name('user.destroy');
 
     // User Password...
     Route::get('settings/password', [UserPasswordController::class, 'edit'])->name('password.edit');
@@ -83,6 +85,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('confirm-password', [UserPasswordConfirmationController::class, 'create'])
         ->name('password.confirm');
     Route::post('confirm-password', [UserPasswordConfirmationController::class, 'store'])
+        ->middleware('throttle:6,1')
         ->name('password.confirm.store');
 
     // Session...

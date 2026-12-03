@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
+use Inertia\Testing\AssertableInertia;
 
 function requestWithSession(): Request
 {
@@ -32,13 +33,26 @@ it('shares the authenticated user', function (): void {
     expect($shared['auth'])->toBe(['user' => $user]);
 });
 
-it('shares the success flash message from the session', function (): void {
-    $request = requestWithSession();
-    $request->session()->put('success', 'Car created successfully');
+it('shares the quote lazily', function (): void {
+    $shared = new HandleInertiaRequests()->share(requestWithSession());
 
-    $shared = new HandleInertiaRequests()->share($request);
+    expect($shared['quote'])->toBeInstanceOf(Closure::class)
+        ->and(($shared['quote'])())->toHaveKeys(['message', 'author']);
+});
 
-    expect($shared['flash'])->toBe(['success' => 'Car created successfully']);
+it('passes a success message flashed to the session on as Inertia flash data', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->withSession(['success' => 'Car created successfully'])
+        ->get(route('user-profile.edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->hasFlash('success', 'Car created successfully'));
+});
+
+it('does not share flash data when nothing was flashed', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get(route('user-profile.edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->missingFlash('success'));
 });
 
 it('splits a quote into message and author', function (): void {

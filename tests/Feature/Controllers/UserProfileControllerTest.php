@@ -29,6 +29,7 @@ it('may update the profile information', function (): void {
         ->patch(route('user-profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'current_password' => 'password',
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirectToRoute('user-profile.edit');
@@ -64,4 +65,47 @@ it('may not take the email of another user', function (): void {
             'email' => $other->email,
         ])
         ->assertSessionHasErrors('email');
+});
+
+it('requires the current password to change the email', function (): void {
+    $user = User::factory()->create(['email' => 'old@example.com']);
+
+    $this->actingAs($user)
+        ->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), [
+            'name' => 'Test User',
+            'email' => 'new@example.com',
+        ])
+        ->assertSessionHasErrors('current_password')
+        ->assertRedirectToRoute('user-profile.edit');
+
+    expect($user->refresh()->email)->toBe('old@example.com');
+});
+
+it('rejects a wrong current password when changing the email', function (): void {
+    $user = User::factory()->create(['email' => 'old@example.com']);
+
+    $this->actingAs($user)
+        ->patch(route('user-profile.update'), [
+            'name' => 'Test User',
+            'email' => 'new@example.com',
+            'current_password' => 'wrong-password',
+        ])
+        ->assertSessionHasErrors('current_password');
+
+    expect($user->refresh()->email)->toBe('old@example.com');
+});
+
+it('does not need the current password to change only the name', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('user-profile.update'), [
+            'name' => 'New Name',
+            'email' => $user->email,
+            'current_password' => '',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->name)->toBe('New Name');
 });

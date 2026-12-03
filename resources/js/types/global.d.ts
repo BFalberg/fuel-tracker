@@ -7,8 +7,7 @@ declare module '@inertiajs/core' {
             name: string;
             quote: Quote;
             auth: Auth;
-            flash: Flash;
-            [key: string]: unknown;
         };
+        flashDataType: Flash;
     }
 }

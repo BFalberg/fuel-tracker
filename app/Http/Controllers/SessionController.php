@@ -14,11 +14,10 @@ use Inertia\Response;
 
 final readonly class SessionController
 {
-    public function create(Request $request): Response
+    public function create(): Response
     {
         return Inertia::render('session/create', [
             'canResetPassword' => Route::has('password.request'),
-            'status' => $request->session()->get('status'),
         ]);
     }
 

@@ -1,7 +1,7 @@
 // Components
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import type { FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import AuthLayout from '@/layouts/auth-layout';
 import { login } from '@/routes';
 import { email as sendPasswordResetLink } from '@/routes/password';
 
-export default function ForgotPassword({ status }: { status?: string }) {
+export default function ForgotPassword() {
+    const status = usePage().flash.success;
     const { data, setData, post, processing, errors } = useForm({
         email: '',
     });

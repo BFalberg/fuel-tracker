@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
+import { type FormEventHandler, useRef } from 'react';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,9 @@ export default function DeleteUser() {
         errors,
         clearErrors,
     } = useForm({ password: '' });
+
+    // Set when the account still owns a car that has co-drivers.
+    const accountError = (errors as Record<string, string | undefined>).account;
 
     const deleteUser: FormEventHandler = (e) => {
         e.preventDefault();
@@ -92,6 +95,7 @@ export default function DeleteUser() {
                                 />
 
                                 <InputError message={errors.password} />
+                                <InputError message={accountError} />
                             </div>
 
                             <DialogFooter className="gap-2">

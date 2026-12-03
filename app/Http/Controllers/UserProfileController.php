@@ -21,7 +21,11 @@ final readonly class UserProfileController
 
     public function update(UpdateUserRequest $request, #[CurrentUser] User $user, UpdateUser $action): RedirectResponse
     {
-        $action->handle($user, $request->validated());
+        $action->handle(
+            $user,
+            $request->string('name')->value(),
+            $request->string('email')->value(),
+        );
 
         return to_route('user-profile.edit');
     }

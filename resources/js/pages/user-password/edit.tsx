@@ -1,6 +1,5 @@
-import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
+import { type FormEventHandler, useRef } from 'react';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -137,17 +136,11 @@ export default function Password() {
                         <div className="flex items-center gap-4">
                             <Button disabled={processing}>Save password</Button>
 
-                            <Transition
-                                show={recentlySuccessful}
-                                enter="transition ease-in-out"
-                                enterFrom="opacity-0"
-                                leave="transition ease-in-out"
-                                leaveTo="opacity-0"
-                            >
-                                <p className="text-sm text-neutral-600">
+                            {recentlySuccessful && (
+                                <p className="animate-in text-sm text-neutral-600 fade-in">
                                     Saved
                                 </p>
-                            </Transition>
+                            )}
                         </div>
                     </form>
                 </div>
