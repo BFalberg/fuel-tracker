@@ -52,7 +52,7 @@ export default function SettingsLayout({
                                     'bg-muted': currentPath === item.url,
                                 })}
                             >
-                                <Link href={item.url} prefetch>
+                                <Link href={item.url} prefetch="mount">
                                     {item.title}
                                 </Link>
                             </Button>

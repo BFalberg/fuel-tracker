@@ -33,7 +33,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                         className="block w-full"
                         href={editProfile()}
                         as="button"
-                        prefetch
+                        prefetch="mount"
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />

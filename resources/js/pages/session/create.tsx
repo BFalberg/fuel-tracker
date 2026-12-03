@@ -27,7 +27,7 @@ export default function Login({ canResetPassword }: LoginProps) {
         useForm<LoginForm>({
             email: '',
             password: '',
-            remember: false,
+            remember: true,
         });
 
     const submit: FormEventHandler = (e) => {
